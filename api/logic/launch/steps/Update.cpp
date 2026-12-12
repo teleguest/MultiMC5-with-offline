@@ -26,13 +26,18 @@ void Update::executeTask()
     m_updateTask.reset(m_parent->instance()->createUpdateTask(m_mode));
     if(m_updateTask)
     {
-        connect(m_updateTask.get(), SIGNAL(finished()), this, SLOT(updateFinished()));
-        connect(m_updateTask.get(), &Task::progress, this, &Task::setProgress);
-        connect(m_updateTask.get(), &Task::status, this, &Task::setStatus);
+        connectUpdateTask();
         emit progressReportingRequest();
         return;
     }
     emitSucceeded();
+}
+
+void Update::connectUpdateTask()
+{
+    connect(m_updateTask.get(), SIGNAL(finished()), this, SLOT(updateFinished()));
+    connect(m_updateTask.get(), &Task::progress, this, &Task::setProgress);
+    connect(m_updateTask.get(), &Task::status, this, &Task::setStatus);
 }
 
 void Update::proceed()
@@ -46,6 +51,21 @@ void Update::updateFinished()
     {
         m_updateTask.reset();
         emitSucceeded();
+    }
+    else if(m_fallbackToLocal && m_mode == Net::Mode::Online && !m_triedLocal && !m_aborted)
+    {
+        // The online update failed (typically: no network). Try to launch with what is already on disk.
+        m_triedLocal = true;
+        QString failure = m_updateTask->failReason();
+        emit logLine(tr("Could not update the game files: %1\n\nFalling back to the files that are already downloaded.\n\n").arg(failure), MessageLevel::Warning);
+        m_updateTask.reset(m_parent->instance()->createUpdateTask(Net::Mode::Offline));
+        if(!m_updateTask)
+        {
+            emitSucceeded();
+            return;
+        }
+        connectUpdateTask();
+        m_updateTask->start();
     }
     else
     {

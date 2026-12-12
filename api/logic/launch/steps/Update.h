@@ -26,7 +26,13 @@ class Update: public LaunchStep
 {
     Q_OBJECT
 public:
-    explicit Update(LaunchTask *parent, Net::Mode mode):LaunchStep(parent), m_mode(mode) {};
+    /**
+     * @param fallbackToLocal  If the update fails in Online mode (for example because there is no
+     *                         network), retry once in Offline mode and launch with the files that are
+     *                         already on disk instead of failing the launch.
+     */
+    explicit Update(LaunchTask *parent, Net::Mode mode, bool fallbackToLocal = false)
+        :LaunchStep(parent), m_mode(mode), m_fallbackToLocal(fallbackToLocal) {};
     virtual ~Update() {};
 
     void executeTask() override;
@@ -39,7 +45,12 @@ private slots:
     void updateFinished();
 
 private:
+    void connectUpdateTask();
+
+private:
     shared_qobject_ptr<Task> m_updateTask;
     bool m_aborted = false;
     Net::Mode m_mode = Net::Mode::Offline;
+    bool m_fallbackToLocal = false;
+    bool m_triedLocal = false;
 };

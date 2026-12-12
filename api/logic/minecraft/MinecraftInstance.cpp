@@ -834,7 +834,9 @@ shared_qobject_ptr<LaunchTask> MinecraftInstance::createLaunchTask(AuthSessionPt
     {
         // Offline mode based by this code:
         // https://github.com/MultiMC/MultiMC5/commit/6ede3c13b2bcda315e65dd78f2bfd729bc8b699b
-        process->appendStep(new Update(pptr, Net::Mode::Online));
+        // Try to download missing files when the network is available (first run of an instance),
+        // but fall back to the files already on disk when it is not.
+        process->appendStep(new Update(pptr, Net::Mode::Online, true));
     }
 
     // if there are any jar mods
